@@ -37,13 +37,8 @@ namespace MyDesktopCalendar
             _memoPath = Path.Combine(folder, "memos.json");
             _settingsPath = Path.Combine(folder, "settings.json");
 
-            bool firstRun = !File.Exists(_memoPath);
             _memos = Read<SortedDictionary<string, string>>(_memoPath);
             Settings = Read<AppSettings>(_settingsPath);
-
-            // 처음 실행할 때 실행 파일 옆에 이전 버전의 data.txt가 있으면 가져온다
-            string legacy = Path.Combine(AppContext.BaseDirectory, "data.txt");
-            if (firstRun && File.Exists(legacy)) ImportLegacy(legacy);
         }
 
         private static string Key(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -60,41 +55,6 @@ namespace MyDesktopCalendar
         }
 
         public void SaveSettings() => Write(_settingsPath, Settings);
-
-        /// <summary>이전 버전의 data.txt(날짜|내용)를 합친다. 가져온 날짜 수를 돌려준다.</summary>
-        public int ImportLegacy(string path)
-        {
-            var imported = new Dictionary<string, string>();
-            string? current = null;
-            foreach (string line in File.ReadAllLines(path))
-            {
-                var parts = line.Split('|', 2);
-                if (parts.Length == 2 && DateTime.TryParseExact(parts[0], "yyyy-MM-dd",
-                        CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                {
-                    current = parts[0];
-                    imported[current] = parts[1];
-                }
-                else if (current != null)
-                {
-                    // 이전 버전은 여러 줄 메모의 둘째 줄부터를 별도의 줄로 잘못 저장했다
-                    imported[current] += line;
-                }
-            }
-
-            var next = new SortedDictionary<string, string>(_memos);
-            int count = 0;
-            foreach (var (key, raw) in imported)
-            {
-                string text = Normalize(raw.Replace("\\n", "\n"));
-                string existing = next.GetValueOrDefault(key, "");
-                if (text.Length == 0 || existing.Contains(text)) continue;
-                next[key] = existing.Length == 0 ? text : existing + "\n" + text;
-                count++;
-            }
-            if (count > 0) Commit(next);
-            return count;
-        }
 
         private static string Normalize(string text) =>
             text.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
