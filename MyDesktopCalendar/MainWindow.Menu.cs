@@ -46,8 +46,6 @@ namespace MyDesktopCalendar
                 SaveSettings();
             }, settings.Locked));
             menu.Items.Add(Item("Windows 시작 시 자동 실행", ToggleAutoStart, IsAutoStart()));
-            menu.Items.Add(new Separator());
-            menu.Items.Add(Item("종료", Close));
             menu.IsOpen = true;
         }
 

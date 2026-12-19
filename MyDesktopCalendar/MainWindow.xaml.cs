@@ -22,6 +22,7 @@ namespace MyDesktopCalendar
         private readonly Storage _storage;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(20) };
         private readonly DispatcherTimer _saveDelay = new() { Interval = TimeSpan.FromSeconds(1) };
+        private readonly TrayIcon _tray;
         private DesktopPin? _pin;
         private Brush _accentBrush = Brushes.Transparent;    // 테마에 따라 ApplySettings에서 정해진다
         private Brush _todayCellBrush = Brushes.Transparent;
@@ -48,6 +49,7 @@ namespace MyDesktopCalendar
             _saveDelay.Tick += (_, _) => SavePlacement();
             _clock.Tick += (_, _) => CheckDateChange();
             _clock.Start();
+            _tray = new TrayIcon(this);
         }
 
         private static Brush Frozen(string color) => Frozen((Color)ColorConverter.ConvertFromString(color));
@@ -130,13 +132,14 @@ namespace MyDesktopCalendar
         private void Window_Closing(object? sender, CancelEventArgs e)
         {
             // 편집 중이던 메모를 저장하지 못하면 닫지 않는다
-            if (MemoPopup.IsVisible && !SaveMemo(MemoInput.Text))
+            if (MemoPopup.Visibility == Visibility.Visible && !SaveMemo(MemoInput.Text))
             {
                 e.Cancel = true;
                 return;
             }
             SavePlacement();
             _pin?.Dispose();
+            _tray.Dispose();
         }
 
         private void Header_MouseDown(object sender, MouseButtonEventArgs e)
@@ -144,6 +147,6 @@ namespace MyDesktopCalendar
             if (!_storage.Settings.Locked && e.ButtonState == MouseButtonState.Pressed) DragMove();
         }
 
-        private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+        private void BtnHide_Click(object sender, RoutedEventArgs e) => Hide();
     }
 }

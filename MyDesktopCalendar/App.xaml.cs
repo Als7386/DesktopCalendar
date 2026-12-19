@@ -7,7 +7,7 @@ namespace MyDesktopCalendar
 {
     public partial class App : Application
     {
-        private Mutex? _singleInstance;
+        private EventWaitHandle? _showRequest;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -19,18 +19,22 @@ namespace MyDesktopCalendar
                 ? Path.GetFullPath(e.Args[i + 1])
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MyDesktopCalendar");
 
-            // 같은 데이터 폴더를 쓰는 달력은 하나만 실행
+            // 같은 데이터 폴더를 쓰는 달력은 하나만 실행하고, 다시 실행하면 숨어 있던 달력을 보여준다
             string id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.ToLowerInvariant())));
-            _singleInstance = new Mutex(true, "MyDesktopCalendar-" + id, out bool isFirst);
+            _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, "MyDesktopCalendar-Show-" + id, out bool isFirst);
             if (!isFirst)
             {
+                _showRequest.Set();
                 Shutdown();
                 return;
             }
 
             try
             {
-                new MainWindow(new Storage(folder)).Show();
+                var window = new MainWindow(new Storage(folder));
+                window.Show();
+                ThreadPool.RegisterWaitForSingleObject(_showRequest,
+                    (_, _) => Dispatcher.BeginInvoke(window.Show), null, Timeout.Infinite, executeOnlyOnce: false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
