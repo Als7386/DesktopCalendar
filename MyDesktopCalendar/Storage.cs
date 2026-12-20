@@ -43,7 +43,7 @@ namespace MyDesktopCalendar
 
         private static string Key(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        public string GetMemo(DateTime date) => _memos.GetValueOrDefault(Key(date), "");
+        public string GetMemo(DateTime date) => _memos.GetValueOrDefault(Key(date)) ?? "";
 
         public void SetMemo(DateTime date, string text)
         {
@@ -53,6 +53,9 @@ namespace MyDesktopCalendar
             else next[Key(date)] = text;
             Commit(next);
         }
+
+        /// <summary>메모 파일을 다시 읽는다. 형식이 잘못됐으면 JsonException을 던지고 기존 메모를 유지한다.</summary>
+        public void ReloadMemos() => _memos = Parse<SortedDictionary<string, string>>(_memoPath);
 
         public void SaveSettings() => Write(_settingsPath, Settings);
 
@@ -66,12 +69,14 @@ namespace MyDesktopCalendar
             _memos = next;
         }
 
+        private static T Parse<T>(string path) where T : new() =>
+            File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path)) ?? new T() : new T();
+
         private static T Read<T>(string path) where T : new()
         {
-            if (!File.Exists(path)) return new T();
             try
             {
-                return JsonSerializer.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+                return Parse<T>(path);
             }
             catch (JsonException)
             {

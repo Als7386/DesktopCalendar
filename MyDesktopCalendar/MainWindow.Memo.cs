@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -8,6 +9,25 @@ namespace MyDesktopCalendar
     // 메모 편집
     public partial class MainWindow
     {
+        // 달력 밖에서 고친 memos.json을 다시 읽는다
+        private void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _storage.ReloadMemos();
+                UpdateCalendar();
+            }
+            catch (JsonException ex)
+            {
+                ShowError("memos.json의 형식이 잘못되어 읽지 못했습니다. 기존 메모를 그대로 표시합니다.\n" +
+                    "파일을 고친 뒤 다시 새로고침하세요. 그 전에 달력에서 메모를 저장하면 파일이 덮어써집니다.", ex);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowError("메모 파일을 읽지 못했습니다.", ex);
+            }
+        }
+
         private void OpenMemo(DateTime date)
         {
             _editing = date;
